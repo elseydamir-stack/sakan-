@@ -82,20 +82,20 @@
 </div>
 
 <script>
-    // 1. ضع رابط Google Apps Script الذي نسخته هنا مكان الكلام بين علامتي التنصيص
-    const GOOGLE_SCRIPT_URL ="https://script.google.com/macros/s/AKfycbwNb4QugJ2rYxDjxaL7ImL80fymtIG0jLE6lylEn63EtqEM69ymodRxpKRkCB_ux90YdQ/exec";
+    // 1. ضع رابط Google Apps Script الخاص بك هنا بين علامتي التنصيص
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxQpzZHQ0fw_-6vfioauQv1f2UyPbv-NBImydMDw-4Tyfz0YbMl407yKf49EXEbuNxuSQ/exec";
 
-    // 2. إحداثيات السكن (سنضعها في الخطوة القادمة)
-    const SAKAN_LAT = 30.546070; // خط العرض
-    const SAKAN_LNG = 31.160230; // خط الطول
-    const MAX_DISTANCE_METERS = 100; // أقصى مسافة مسموحة بالمتر
+    // 2. إحداثيات السكن الخاصة بك (مضبوطة وجاهزة)
+    const SAKAN_LAT = 30.546070;
+    const SAKAN_LNG = 31.160230;
+    const MAX_DISTANCE_METERS = 100;
 
     const statusDiv = document.getElementById('status');
     const video = document.getElementById('video');
     const captureBtn = document.getElementById('captureBtn');
     let stream = null;
 
-    // دالة حساب المسافة بالمتر بين الطالب والسكن
+    // حساب المسافة بالمتر بين الطالب والسكن
     function getDistance(lat1, lon1, lat2, lon2) {
         const R = 6371e3;
         const p1 = lat1 * Math.PI/180;
@@ -155,7 +155,7 @@
                         timeout: 60000
                     }
                 });
-                sendToGoogleSheets(name, "بصمة الإصبع");
+                sendToGoogleSheets(name, "بصمة الإصبع", null);
             } catch (err) {
                 statusDiv.innerText = "❌ تم إلغاء البصمة أو فشل التحقق.";
             }
@@ -164,7 +164,7 @@
         }
     }
 
-    // الكاميرا
+    // تشغيل الكاميرا
     async function startCamera() {
         try {
             stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
@@ -177,24 +177,33 @@
         }
     }
 
+    // التقاط الصورة وتحويلها لإرسالها لـ Google Drive
     function takePhoto() {
         const name = document.getElementById('studentName').value.trim();
+        const canvas = document.createElement('canvas');
+        canvas.width = 400;
+        canvas.height = (video.videoHeight / video.videoWidth) * 400;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = canvas.toDataURL('image/jpeg', 0.7);
+
         stream.getTracks().forEach(track => track.stop());
         video.style.display = "none";
         captureBtn.style.display = "none";
-        sendToGoogleSheets(name, "صورة بالكاميرا");
+        
+        sendToGoogleSheets(name, "صورة بالكاميرا", imageData);
     }
 
-    // إرسال البيانات إلى Google Sheets
-    function sendToGoogleSheets(name, method) {
+    // إرسال البيانات والصورة إلى Google Sheets
+    function sendToGoogleSheets(name, method, imageBase64 = null) {
         const type = document.getElementById('actionType').value;
-        statusDiv.innerText = "⏳ جاري حفظ البيانات في السجل...";
+        statusDiv.innerText = "⏳ جاري رفع البيانات والصورة...";
 
         fetch(GOOGLE_SCRIPT_URL, {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: name, type: type, method: method })
+            body: JSON.stringify({ name: name, type: type, method: method, image: imageBase64 })
         })
         .then(() => {
             statusDiv.innerText = `✅ تم تسجيل (${type}) باسم ${name} بنجاح!`;
