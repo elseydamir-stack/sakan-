@@ -82,10 +82,10 @@
 </div>
 
 <script>
-    // 1. ضع رابط Google Apps Script الخاص بك هنا بين علامتي التنصيص
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/library/d/1cbn7xlvNQHtcnLvYmwa3mRqpsJIVNOya84KgtkfsrhDswwiqa76oUlom/5";
+    // رابط Google Apps Script الخاص بك مدمج وجاهز
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/library/d/1cbn7xlvNQHtcnLvYmwa3mRqpsJIVNOya84KgtkfsrhDswwiqa76oUlom/6";
 
-    // 2. إحداثيات السكن الخاصة بك (مضبوطة وجاهزة)
+    // إحداثيات السكن الخاصة بك مدمجة وجاهزة
     const SAKAN_LAT = 30.546070;
     const SAKAN_LNG = 31.160230;
     const MAX_DISTANCE_METERS = 100;
@@ -177,17 +177,24 @@
         }
     }
 
-    // التقاط الصورة وتحويلها لإرسالها لـ Google Drive
+    // التقاط الصورة وإرسالها بشكل مضمون
     function takePhoto() {
         const name = document.getElementById('studentName').value.trim();
         const canvas = document.createElement('canvas');
-        canvas.width = 400;
-        canvas.height = (video.videoHeight / video.videoWidth) * 400;
-        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        const imageData = canvas.toDataURL('image/jpeg', 0.7);
+        const width = 320;
+        const height = video.videoHeight ? (video.videoHeight / video.videoWidth) * 320 : 240;
+        canvas.width = width;
+        canvas.height = height;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, width, height);
+        
+        const imageData = canvas.toDataURL('image/jpeg', 0.5);
 
-        stream.getTracks().forEach(track => track.stop());
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
         video.style.display = "none";
         captureBtn.style.display = "none";
         
@@ -197,19 +204,26 @@
     // إرسال البيانات والصورة إلى Google Sheets
     function sendToGoogleSheets(name, method, imageBase64 = null) {
         const type = document.getElementById('actionType').value;
-        statusDiv.innerText = "⏳ جاري رفع البيانات والصورة...";
+        statusDiv.innerText = "⏳ جاري رفع البيانات والصورة (انتظر 3 ثواني)...";
 
         fetch(GOOGLE_SCRIPT_URL, {
             method: "POST",
             mode: "no-cors",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: name, type: type, method: method, image: imageBase64 })
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify({
+                name: name,
+                type: type,
+                method: method,
+                image: imageBase64
+            })
         })
         .then(() => {
             statusDiv.innerText = `✅ تم تسجيل (${type}) باسم ${name} بنجاح!`;
         })
-        .catch(() => {
-            statusDiv.innerText = "❌ حدث خطأ في الاتصال بالإنترنت.";
+        .catch((err) => {
+            statusDiv.innerText = "❌ حدث خطأ في الإرسال: " + err.message;
         });
     }
 </script>
