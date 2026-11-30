@@ -82,10 +82,8 @@
 </div>
 
 <script>
-    // رابط Google Apps Script الخاص بك مدمج وجاهز
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/library/d/1cbn7xlvNQHtcnLvYmwa3mRqpsJIVNOya84KgtkfsrhDswwiqa76oUlom/7";
 
-    // إحداثيات السكن الخاصة بك مدمجة وجاهزة
     const SAKAN_LAT = 30.546070;
     const SAKAN_LNG = 31.160230;
     const MAX_DISTANCE_METERS = 100;
@@ -95,7 +93,6 @@
     const captureBtn = document.getElementById('captureBtn');
     let stream = null;
 
-    // حساب المسافة بالمتر بين الطالب والسكن
     function getDistance(lat1, lon1, lat2, lon2) {
         const R = 6371e3;
         const p1 = lat1 * Math.PI/180;
@@ -106,7 +103,6 @@
         return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
     }
 
-    // التحقق من الموقع الجغرافي أولاً
     function verifyAndRun(mode) {
         const name = document.getElementById('studentName').value.trim();
         if (!name) {
@@ -138,7 +134,6 @@
         );
     }
 
-    // البصمة
     async function startFingerprint(name) {
         statusDiv.innerText = "👆 ضع إصبعك على مستشعر البصمة...";
         if (window.PublicKeyCredential) {
@@ -155,7 +150,7 @@
                         timeout: 60000
                     }
                 });
-                sendToGoogleSheets(name, "بصمة الإصبع", null);
+                sendToGoogleSheets(name, "بصمة الإصبع", "");
             } catch (err) {
                 statusDiv.innerText = "❌ تم إلغاء البصمة أو فشل التحقق.";
             }
@@ -164,7 +159,6 @@
         }
     }
 
-    // تشغيل الكاميرا
     async function startCamera() {
         try {
             stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
@@ -177,19 +171,17 @@
         }
     }
 
-    // التقاط الصورة وإرسالها بشكل مضمون
     function takePhoto() {
         const name = document.getElementById('studentName').value.trim();
         const canvas = document.createElement('canvas');
         
-        const width = 320;
-        const height = video.videoHeight ? (video.videoHeight / video.videoWidth) * 320 : 240;
+        const width = 250;
+        const height = video.videoHeight ? (video.videoHeight / video.videoWidth) * 250 : 200;
         canvas.width = width;
         canvas.height = height;
         
         const ctx = canvas.getContext('2d');
         ctx.drawImage(video, 0, 0, width, height);
-        
         const imageData = canvas.toDataURL('image/jpeg', 0.5);
 
         if (stream) {
@@ -201,29 +193,26 @@
         sendToGoogleSheets(name, "صورة بالكاميرا", imageData);
     }
 
-    // إرسال البيانات والصورة إلى Google Sheets
-    function sendToGoogleSheets(name, method, imageBase64 = null) {
+    function sendToGoogleSheets(name, method, imageBase64) {
         const type = document.getElementById('actionType').value;
-        statusDiv.innerText = "⏳ جاري رفع البيانات والصورة (انتظر 3 ثواني)...";
+        statusDiv.innerText = "⏳ جاري رفع البيانات والصورة...";
+
+        const formData = new FormData();
+        formData.append("name", name);
+        formData.append("type", type);
+        formData.append("method", method);
+        formData.append("image", imageBase64);
 
         fetch(GOOGLE_SCRIPT_URL, {
             method: "POST",
             mode: "no-cors",
-            headers: {
-                "Content-Type": "text/plain;charset=utf-8"
-            },
-            body: JSON.stringify({
-                name: name,
-                type: type,
-                method: method,
-                image: imageBase64
-            })
+            body: formData
         })
         .then(() => {
             statusDiv.innerText = `✅ تم تسجيل (${type}) باسم ${name} بنجاح!`;
         })
-        .catch((err) => {
-            statusDiv.innerText = "❌ حدث خطأ في الإرسال: " + err.message;
+        .catch(() => {
+            statusDiv.innerText = "❌ حدث خطأ في الاتصال بالإنترنت.";
         });
     }
 </script>
